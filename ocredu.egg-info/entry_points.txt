@@ -1,0 +1,2 @@
+[console_scripts]
+ocredu = ocredu.cli:main

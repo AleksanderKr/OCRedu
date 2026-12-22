@@ -1,0 +1,290 @@
+[
+ {
+  "text": "Engine\",",
+  "bbox": [
+   68,
+   49,
+   90,
+   23
+  ],
+  "conf": 0.08,
+  "block": 0,
+  "line": 0
+ },
+ {
+  "text": "\"Normalization\",",
+  "bbox": [
+   57,
+   82,
+   185,
+   20
+  ],
+  "conf": 0.72,
+  "block": 0,
+  "line": 1
+ },
+ {
+  "text": "\"OcrResult\",",
+  "bbox": [
+   57,
+   117,
+   137,
+   18
+  ],
+  "conf": 0.6,
+  "block": 0,
+  "line": 2
+ },
+ {
+  "text": "\"Pipeline\",",
+  "bbox": [
+   57,
+   148,
+   125,
+   23
+  ],
+  "conf": 0.9,
+  "block": 0,
+  "line": 3
+ },
+ {
+  "text": "\"Reference\",",
+  "bbox": [
+   57,
+   183,
+   137,
+   18
+  ],
+  "conf": 0.95,
+  "block": 0,
+  "line": 4
+ },
+ {
+  "text": "\"RunReport\",",
+  "bbox": [
+   57,
+   216,
+   137,
+   21
+  ],
+  "conf": 0.9,
+  "block": 0,
+  "line": 5
+ },
+ {
+  "text": "\"step\",",
+  "bbox": [
+   57,
+   249,
+   77,
+   21
+  ],
+  "conf": 0.77,
+  "block": 0,
+  "line": 6
+ },
+ {
+  "text": "\"Step0utput\",",
+  "bbox": [
+   57,
+   282,
+   149,
+   21
+  ],
+  "conf": 0.61,
+  "block": 0,
+  "line": 7
+ },
+ {
+  "text": "\"Word\",",
+  "bbox": [
+   57,
+   315,
+   77,
+   21
+  ],
+  "conf": 0.87,
+  "block": 0,
+  "line": 8
+ },
+ {
+  "text": "\"__version__\",",
+  "bbox": [
+   57,
+   346,
+   161,
+   20
+  ],
+  "conf": 0.91,
+  "block": 0,
+  "line": 9
+ },
+ {
+  "text": "\"available_engqines\",",
+  "bbox": [
+   57,
+   379,
+   233,
+   23
+  ],
+  "conf": 0.5,
+  "block": 0,
+  "line": 10
+ },
+ {
+  "text": "\"available_steps\",",
+  "bbox": [
+   57,
+   412,
+   209,
+   23
+  ],
+  "conf": 0.91,
+  "block": 0,
+  "line": 11
+ },
+ {
+  "text": "\"evaluate\",",
+  "bbox": [
+   57,
+   480,
+   125,
+   18
+  ],
+  "conf": 0.95,
+  "block": 0,
+  "line": 12
+ },
+ {
+  "text": "\"get_engine\",",
+  "bbox": [
+   57,
+   511,
+   149,
+   23
+  ],
+  "conf": 0.85,
+  "block": 0,
+  "line": 13
+ },
+ {
+  "text": "\"get_step\",",
+  "bbox": [
+   57,
+   546,
+   125,
+   21
+  ],
+  "conf": 0.23,
+  "block": 0,
+  "line": 14
+ },
+ {
+  "text": "\"Load_reference\",",
+  "bbox": [
+   57,
+   579,
+   197,
+   18
+  ],
+  "conf": 0.9,
+  "block": 0,
+  "line": 15
+ },
+ {
+  "text": "\"parse_engine\",",
+  "bbox": [
+   57,
+   610,
+   173,
+   23
+  ],
+  "conf": 0.45,
+  "block": 0,
+  "line": 16
+ },
+ {
+  "text": "\"Parse_steps\",",
+  "bbox": [
+   57,
+   645,
+   161,
+   21
+  ],
+  "conf": 0.52,
+  "block": 0,
+  "line": 17
+ },
+ {
+  "text": "\"pead_image\",",
+  "bbox": [
+   57,
+   676,
+   149,
+   23
+  ],
+  "conf": 0.31,
+  "block": 0,
+  "line": 18
+ },
+ {
+  "text": "\"register",
+  "bbox": [
+   57,
+   709,
+   104,
+   23
+  ],
+  "conf": 0.0,
+  "block": 0,
+  "line": 19
+ },
+ {
+  "text": "_engine\",",
+  "bbox": [
+   166,
+   709,
+   100,
+   23
+  ],
+  "conf": 0.0,
+  "block": 0,
+  "line": 19
+ },
+ {
+  "text": "\"rpegister_step\",",
+  "bbox": [
+   57,
+   742,
+   185,
+   23
+  ],
+  "conf": 0.42,
+  "block": 0,
+  "line": 20
+ },
+ {
+  "text": "\"wer\",",
+  "bbox": [
+   57,
+   777,
+   65,
+   21
+  ],
+  "conf": 0.0,
+  "block": 0,
+  "line": 21
+ },
+ {
+  "text": "\"write_image\",",
+  "bbox": [
+   57,
+   808,
+   161,
+   23
+  ],
+  "conf": 0.89,
+  "block": 1,
+  "line": 0
+ }
+]

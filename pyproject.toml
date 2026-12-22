@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ocredu"
+version = "0.1.0"
+description = "Measurable OCR pipeline for teaching and experiments"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = [
+    "numpy>=1.23",
+    "opencv-python-headless>=4.7",
+    "rapidfuzz>=3.0",
+]
+
+[project.optional-dependencies]
+tesseract = ["pytesseract>=0.3.10"]
+easyocr = ["easyocr>=1.7"]
+viz = ["matplotlib>=3.6", "pandas>=1.5"]
+notebook = ["jupyterlab>=4.0"]
+llm = ["ollama>=0.3"]
+edu = ["scikit-learn>=1.2", "pillow>=9.0"]
+all = ["ocredu[tesseract,easyocr,viz,notebook,llm,edu]"]
+
+[project.scripts]
+ocredu = "ocredu.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["ocredu*"]

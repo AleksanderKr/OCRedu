@@ -1,0 +1,26 @@
+Metadata-Version: 2.4
+Name: ocredu
+Version: 0.1.0
+Summary: Measurable OCR pipeline for teaching and experiments
+License-Expression: MIT
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown
+Requires-Dist: numpy>=1.23
+Requires-Dist: opencv-python-headless>=4.7
+Requires-Dist: rapidfuzz>=3.0
+Provides-Extra: tesseract
+Requires-Dist: pytesseract>=0.3.10; extra == "tesseract"
+Provides-Extra: easyocr
+Requires-Dist: easyocr>=1.7; extra == "easyocr"
+Provides-Extra: viz
+Requires-Dist: matplotlib>=3.6; extra == "viz"
+Requires-Dist: pandas>=1.5; extra == "viz"
+Provides-Extra: notebook
+Requires-Dist: jupyterlab>=4.0; extra == "notebook"
+Provides-Extra: llm
+Requires-Dist: ollama>=0.3; extra == "llm"
+Provides-Extra: edu
+Requires-Dist: scikit-learn>=1.2; extra == "edu"
+Requires-Dist: pillow>=9.0; extra == "edu"
+Provides-Extra: all
+Requires-Dist: ocredu[easyocr,edu,llm,notebook,tesseract,viz]; extra == "all"

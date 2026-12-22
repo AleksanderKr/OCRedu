@@ -1,0 +1,24 @@
+{
+  "engine": "easyocr 1.7.2 (lang=pl, gpu=False, decoder=greedy)",
+  "ocr_elapsed_s": 0.7082763999969757,
+  "mean_confidence": 0.9221916738366742,
+  "word_count": 32,
+  "steps": [
+    {
+      "name": "input",
+      "params": {},
+      "info": {},
+      "elapsed_s": 0.0,
+      "metrics": null,
+      "mean_confidence": null
+    }
+  ],
+  "metrics": null,
+  "environment": {
+    "python": "3.12.7",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.2",
+    "opencv": "5.1.0",
+    "engine": "easyocr 1.7.2 (lang=pl, gpu=False, decoder=greedy)"
+  }
+}

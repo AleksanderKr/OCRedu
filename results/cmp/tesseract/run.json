@@ -1,0 +1,24 @@
+{
+  "engine": "tesseract 5.5.0.20241111 (lang=pl, psm=3, oem=1, cmd=None, config=)",
+  "ocr_elapsed_s": 0.29384120000031544,
+  "mean_confidence": 0.5933333333333334,
+  "word_count": 24,
+  "steps": [
+    {
+      "name": "input",
+      "params": {},
+      "info": {},
+      "elapsed_s": 0.0,
+      "metrics": null,
+      "mean_confidence": null
+    }
+  ],
+  "metrics": null,
+  "environment": {
+    "python": "3.12.7",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.2",
+    "opencv": "5.1.0",
+    "engine": "tesseract 5.5.0.20241111 (lang=pl, psm=3, oem=1, cmd=None, config=)"
+  }
+}

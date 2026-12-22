@@ -1,2 +1,280 @@
-# OCRedu
-OCR toolkit for educational purposes
+# OCRedu: OCR Pipeline for Teaching and Experiments
+
+[![Binder](https://mybinder.org/badge_logo.svg)](BINDER_URL_PLACEHOLDER)
+
+OCRedu is a Python toolkit for building and measuring optical character recognition (OCR) pipelines. Image preprocessing, the OCR engine and text correction with a language model are separate parts that can be exchanged, and every part is evaluated with the same measures. A teaching module shows how a simple OCR engine is built from segmentation, features and a classifier.
+
+## Table of Contents
+* [Interactive Notebook](#interactive-notebook)
+* [Installation](#installation)
+* [Input Data](#input-data)
+* [Command Line Usage](#command-line-usage)
+* [Preprocessing Steps](#preprocessing-steps)
+* [Engines and Correctors](#engines-and-correctors)
+* [Measures](#measures)
+* [Minimal Working Example (Python API)](#minimal-working-example-python-api)
+* [Teaching Module](#teaching-module)
+* [Outputs](#outputs)
+* [Reproducibility](#reproducibility)
+* [Limitations](#limitations)
+* [License](#license)
+
+## Interactive Notebook
+
+The notebook `notebooks/build_your_own_ocr.ipynb` guides students through all stages of OCR. Every method starts with an example that can be solved on paper and is then applied to a real image. A version with solutions is in `notebooks/build_your_own_ocr_solutions.ipynb`.
+
+[![Launch Binder](https://mybinder.org/badge_logo.svg)](BINDER_URL_PLACEHOLDER)
+
+*(Click the badge above to open the notebook in the browser. Building the environment for the first time may take a few minutes.)*
+
+> Performance note: Binder provides limited memory and processor time. EasyOCR and language models should be run on a local computer.
+
+To open the notebook locally, complete the installation below and run:
+
+```bash
+jupyter lab notebooks/build_your_own_ocr.ipynb
+```
+
+## Installation
+
+1. Clone the repository:
+   ```bash
+   git clone REPOSITORY_URL_PLACEHOLDER
+   cd OCRedu
+   ```
+
+2. Ensure you have Python 3.10 or higher installed:
+   ```bash
+   python --version
+   ```
+
+3. Install the package with the parts used in the notebook:
+   ```bash
+   pip install -e ".[tesseract,viz,edu,notebook]"
+   ```
+
+4. Install the Tesseract program with Polish language data:
+   * Windows: use the installer from [UB Mannheim](https://github.com/UB-Mannheim/tesseract/wiki) and select Polish in the list of additional languages.
+   * Ubuntu and Debian:
+     ```bash
+     sudo apt install tesseract-ocr tesseract-ocr-pol
+     ```
+
+5. Check which parts are available:
+   ```bash
+   ocredu info
+   ```
+
+If Tesseract is installed in an unusual folder, set the environment variable `OCREDU_TESSERACT` to the full path of the program.
+
+### Optional Parts
+
+| Name | Adds |
+|---|---|
+| `tesseract` | the Tesseract engine |
+| `easyocr` | the EasyOCR engine |
+| `edu` | the teaching module |
+| `llm` | text correction with a local model in [Ollama](https://ollama.com) |
+| `viz` | plots and tables in notebooks |
+| `notebook` | JupyterLab |
+| `all` | everything above |
+
+## Input Data
+
+### 1. Images
+All formats supported by OpenCV can be used, for example PNG and JPEG. Transparent areas are treated as white.
+
+### 2. Reference Texts
+A reference is a UTF-8 text file with the correct text of the document. It is needed only for evaluation. By convention it has the same name as the image, for example `data/test.png` and `data/test.txt`.
+
+A document with several columns or boxes can be divided into blocks. Each block starts with a header:
+
+```text
+[BLOCK 1: main text]
+Text of the first block.
+
+[BLOCK 2: side note]
+Text of the second block.
+```
+
+A file without headers is treated as one block.
+
+## Command Line Usage
+
+### Running a Pipeline
+Reads one image, prints the text and, when a reference is given, the measures.
+
+* Basic use:
+  ```bash
+  ocredu run data/test.png
+  ```
+
+* With preprocessing, evaluation after every step and saved results:
+  ```bash
+  ocredu run data/test.png --steps "grayscale,denoise,binarize:method=sauvola,deskew" --ref data/test.txt --each-step --out results/run1
+  ```
+
+* With text correction by a language model:
+  ```bash
+  ocredu run data/test.png --ref data/test.txt --llm "ollama:model=llama3.1:8b"
+  ```
+
+### Comparing Engines
+Runs several engines, or one engine with different settings, on the same image.
+
+```bash
+ocredu compare data/test.png --engines "tesseract,tesseract:psm=11" --ref data/test.txt
+```
+
+### Evaluating a Text File
+Compares any text file with a reference, for example the output of another OCR program.
+
+```bash
+ocredu eval results/run1/text.txt data/test.txt
+```
+
+### Command Options
+
+| Option | Command | Meaning |
+|---|---|---|
+| `--steps` | `run`, `compare` | preprocessing steps separated by commas |
+| `--lang` | `run`, `compare` | language codes, for example `pl` or `pl+en` (default: `pl`) |
+| `--ref` | `run`, `compare` | reference text file |
+| `--out` | `run`, `compare` | folder for the results |
+| `--engine` | `run` | OCR engine (default: `tesseract`) |
+| `--llm` | `run` | language model used for correction |
+| `--each-step` | `run` | run OCR and evaluation after every step |
+| `--no-step-images` | `run` | do not save the image after every step |
+| `--engines` | `compare` | engines separated by commas (default: `tesseract`) |
+
+Steps, engines and correctors are written as a name followed by parameters: `name:parameter=value:parameter=value`. Quotation marks protect characters that have a special meaning in some terminals.
+
+## Preprocessing Steps
+
+| Step | Parameters | Purpose |
+|---|---|---|
+| `grayscale` | none | convert to grayscale |
+| `resize` | `scale` or `char_height` | resize by a factor or to a given character height in pixels |
+| `denoise` | `method` (`median`, `gaussian`), `ksize` | remove noise |
+| `invert` | `auto` | change light text on a dark background to dark text on a light one |
+| `binarize` | `method` (`otsu`, `fixed`, `adaptive`, `sauvola`) and its parameters | separate text from background |
+| `deskew` | `max_angle` | rotate the page so that text lines are horizontal |
+| `perspective` | `min_area` | flatten a page photographed at an angle |
+
+The command `ocredu info` lists all parameters with their default values. The order of steps matters: on images with a shadow, use `binarize` with a local method (`adaptive` or `sauvola`) before `deskew`.
+
+## Engines and Correctors
+
+| Name | Type | Description |
+|---|---|---|
+| `tesseract` | engine | Tesseract, with the page layout mode set by `psm` |
+| `easyocr` | engine | EasyOCR, with automatic use of a CUDA graphics card |
+| `edu` | engine | the engine from the teaching module, needs a trained model |
+| `ollama` | corrector | any model installed in Ollama (default: `llama3.1:8b`) |
+
+Before using the corrector, start Ollama and download a model:
+
+```bash
+ollama pull llama3.1:8b
+```
+
+A language model can also introduce errors that look like correct text. For this reason the corrected text is evaluated separately, and changed numbers are listed.
+
+## Measures
+
+| Measure | Meaning |
+|---|---|
+| `cer` | character error rate: the number of character edits divided by the length of the reference |
+| `wer` | word error rate: the same measure counted in words |
+| `word_recall` | share of reference words found in the result, regardless of order and punctuation |
+| `block_recall` | `word_recall` for every block of the reference |
+| `number_recall` | share of reference numbers found in the result |
+| `number_precision` | share of numbers in the result that are present in the reference |
+| `confusions` | the most frequent character errors |
+
+Lower values of `cer` and `wer` are better. For the other measures, except `confusions`, higher values are better.
+
+## Minimal Working Example (Python API)
+
+Execute this script from the root folder of the repository:
+
+```python
+import cv2
+
+from ocredu import Pipeline
+
+
+def brighten(image):
+    """A custom step is a function that takes and returns an image."""
+    return cv2.convertScaleAbs(image, alpha=1.1)
+
+
+pipeline = Pipeline(
+    steps=["grayscale", brighten, "binarize:method=sauvola"],
+    engine="tesseract",
+    lang="pl",
+)
+report = pipeline.run("data/test.png", reference="data/test.txt", measure_each_step=True)
+
+print(report.text())
+for row in report.rows():
+    print(row["step"], row["cer"])
+```
+
+New engines and correctors are added as subclasses of `Engine` and `Corrector`.
+
+## Teaching Module
+
+The module `ocredu.edu` contains an OCR engine written for teaching:
+
+1. `segment.py` finds lines, words and characters,
+2. `features.py` describes characters with numbers,
+3. `data.py` prepares training characters from fonts and from images,
+4. `augment.py` adds changed copies of characters,
+5. `classifier.py` trains a scikit-learn model and uses it as an engine.
+
+Train a model on the fonts of your computer and compare it with Tesseract:
+
+```bash
+python examples/train_edu.py
+ocredu compare data/test.png --engines "tesseract,edu:model=models/edu.joblib" --ref data/test.txt
+```
+
+The result depends on the available fonts. Load only model files that you trust, because loading a file can run code stored in it.
+
+## Outputs
+
+The option `--out` of the `run` command creates the following files:
+* `run.json`: parameters, versions, times and measures.
+* `text.txt`: recognized text.
+* `words.json`: words with position and confidence.
+* `corrected.txt`: text after correction (only with `--llm`).
+* `overlay.png`: the image with word boxes, green for high and red for low confidence.
+* `steps/`: the image after every step.
+
+The `compare` command creates one folder for every engine, without images of the steps.
+
+## Reproducibility
+
+* The file `run.json` stores the parameters and the versions of the main libraries.
+* Random operations in the teaching module use a fixed seed that can be changed.
+* The corrector uses temperature 0 and a fixed seed by default. The prompt and the full answer of the model are saved in `run.json`.
+* To repeat the results shown in class, run all cells of `notebooks/build_your_own_ocr_solutions.ipynb`. Results of the teaching engine differ between computers with different fonts.
+
+## Limitations
+
+* The `edu` engine reads only printed text in one column. It is meant for learning, not for practical use.
+* EasyOCR reports one confidence value for a whole text fragment. All words in the fragment receive this value.
+* The list of changed numbers shows what to check. A changed number can also be a corrected OCR error.
+
+## Data Sources
+
+The file `data/test.png` contains a fragment of *Pan Tadeusz* by Adam Mickiewicz, a work in the public domain. Source of the edition: SOURCE_URL_PLACEHOLDER.
+
+## License
+
+The package is distributed under the MIT license.
+
+## Citation
+
+An article describing the software is in preparation: ARTICLE_DOI_PLACEHOLDER.

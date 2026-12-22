@@ -1,0 +1,5 @@
+tesseract-ocr
+tesseract-ocr-pol
+fonts-dejavu-core
+fonts-freefont-ttf
+fonts-liberation

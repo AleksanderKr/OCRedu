@@ -1,6 +1,6 @@
 """Measure preprocessing steps, OCR engines and correction with a language model, and save tables to CSV files.
 
-The part "books" needs two files from https://zenodo.org/record/5068735, unpacked in data/old_books.
+The parts "edu" and "books" need two files from https://zenodo.org/record/5068735, unpacked in data/old_books.
 
 A part that cannot run on this computer is skipped and its saved results are not changed.
 """
@@ -8,12 +8,14 @@ A part that cannot run on this computer is skipped and its saved results are not
 import argparse
 import csv
 import statistics
+import time
 from pathlib import Path
 
 from ocredu import Pipeline
 from ocredu.edu.augment import augment_dataset
 from ocredu.edu.classifier import CharClassifier, EduEngine
 from ocredu.edu.data import font_dataset
+from ocredu.edu.features import FEATURES
 from ocredu.images import read_image
 from ocredu.metrics import load_reference, parse_reference
 
@@ -46,6 +48,49 @@ def edu_engine():
         print("training the edu engine", flush=True)
         CharClassifier("forest", "hog", use_size=True).fit(*augment_dataset(*font_dataset())).save(MODEL)
     return EduEngine(model=str(MODEL))
+
+
+def run_edu():
+    """Compare features, classifiers and augmentation in the teaching engine.
+
+    The ten book pages used here are different from the pages used in the part "books".
+    """
+    scans = sorted(BOOK_IMAGES.glob("*.tiff"))
+    if not scans:
+        raise RuntimeError(f"no scans in {BOOK_IMAGES}")
+    pages = [("test", read_image(DATA / "test.png"), load_reference(DATA / "test.txt"))]
+    for i in range(EDU_PAGES):
+        path = scans[i * len(scans) // EDU_PAGES + 5]
+        pages.append((path.stem, read_image(path), parse_reference(read_text(BOOK_TEXTS / f"{path.stem}.txt"))))
+    fonts = font_dataset()
+    rows = []
+    for augmented, (glyphs, labels) in (("no", fonts), ("yes", augment_dataset(*fonts))):
+        for model in MODELS:
+            for features in FEATURES:
+                start = time.perf_counter()
+                classifier = CharClassifier(model, features, use_size=True).fit(glyphs, labels)
+                train_s = time.perf_counter() - start
+                engine = EduEngine(model=classifier)
+                for name, image, reference in pages:
+                    report = Pipeline([], engine).run(image, reference)
+                    rows.append({
+                        "image": name,
+                        "augmentation": augmented,
+                        "model": model,
+                        "features": features,
+                        "characters": len(labels),
+                        **measures(report.metrics),
+                        "train_s": train_s,
+                        "ocr_s": report.ocr.elapsed_s,
+                    })
+                books = statistics.median(row["cer"] for row in rows[-EDU_PAGES:])
+                clean = rows[-EDU_PAGES - 1]["cer"]
+                print(
+                    f"edu: augmentation {augmented:<4} {model:<7} {features:<12} "
+                    f"CER test {clean:.3f}, books {books:.3f}, training {train_s:.1f} s",
+                    flush=True,
+                )
+    return {"edu": rows}
 
 
 def run_steps():
@@ -131,7 +176,7 @@ def print_summary(rows):
     for engine, steps in dict.fromkeys((row["engine"], row["steps"]) for row in rows):
         group = [row for row in rows if (row["engine"], row["steps"]) == (engine, steps)]
         cer, recall, seconds = (statistics.median(row[key] for row in group) for key in ("cer", "word_recall", "ocr_s"))
-        print(f"{engine:<10} {steps:<6} {cer:>7.4f} {recall:>7.4f} {seconds:>8.2f}")
+        print(f"{engine:<10} {steps:<6} {cer:>7.3f} {recall:>7.3f} {seconds:>8.1f}")
 
 
 def run_llm():
@@ -153,14 +198,17 @@ def run_llm():
 
 
 def write_csv(path, rows):
-    """Save rows as a CSV file."""
+    """Save rows as a CSV file with numbers rounded to four decimal places."""
+    rows = [{key: round(v, 4) if isinstance(v, float) else v for key, v in row.items()} for row in rows]
     with open(path, "w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
 
 
-PARTS = ("steps", "engines", "books", "llm")
+MODELS = ("tree", "knn", "logreg", "forest")
+EDU_PAGES = 10
+PARTS = ("edu", "steps", "engines", "books", "llm")
 
 
 def main():
@@ -172,6 +220,7 @@ def main():
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     functions = {
+        "edu": run_edu,
         "steps": run_steps,
         "engines": run_engines,
         "books": lambda: run_books(args.pages),

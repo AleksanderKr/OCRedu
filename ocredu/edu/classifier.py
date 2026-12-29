@@ -14,10 +14,17 @@ from ocredu.engines import ENGINES, Engine
 from ocredu.types import Word
 
 
+def make_logreg() -> Any:
+    """Create logistic regression with the same regularization in old and new versions of scikit-learn."""
+    from sklearn.linear_model import LogisticRegression
+
+    strength = {"alpha": 10.0} if "alpha" in LogisticRegression().get_params() else {"C": 0.1}
+    return LogisticRegression(max_iter=1000, **strength)
+
+
 def make_model(name: str, seed: int = 0) -> Any:
     """Create a scikit-learn model: forest, logreg, knn or tree."""
     from sklearn.ensemble import RandomForestClassifier
-    from sklearn.linear_model import LogisticRegression
     from sklearn.neighbors import KNeighborsClassifier
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import StandardScaler
@@ -25,7 +32,7 @@ def make_model(name: str, seed: int = 0) -> Any:
 
     models = {
         "forest": RandomForestClassifier(n_estimators=200, random_state=seed, n_jobs=-1),
-        "logreg": make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000, C=0.1)),
+        "logreg": make_pipeline(StandardScaler(), make_logreg()),
         "knn": KNeighborsClassifier(n_neighbors=5, weights="distance"),
         "tree": DecisionTreeClassifier(criterion="entropy", random_state=seed),
     }

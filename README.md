@@ -1,12 +1,15 @@
-# OCRedu: OCR Pipeline for Teaching and Experiments
+# OCRedu: An OCR Engine Built Step by Step
 
 [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/AleksanderKr/OCRedu/HEAD?urlpath=%2Fdoc%2Ftree%2FOCRedu_demo.ipynb)
 
-OCRedu is a Python toolkit for building and measuring optical character recognition (OCR) pipelines. Image preprocessing, the OCR engine and text correction with a language model are separate parts that can be exchanged, and every part is evaluated with the same measures. A teaching module shows how a simple OCR engine is built from segmentation, features and a classifier.
+OCRedu is a Python package that shows how optical character recognition (OCR) works. Its main part is `edu`, an OCR engine in which every stage can be inspected, changed and calculated by hand: threshold, segmentation, features and classification.
+
+The engine runs in a pipeline with exchangeable preprocessing steps and is evaluated with the same measures as Tesseract and EasyOCR, which serve as a reference. The recognized text can also be corrected with a local language model.
 
 ## Table of Contents
 * [Demo Notebook](#demo-notebook)
 * [Repository Contents](#repository-contents)
+* [The edu Engine](#the-edu-engine)
 * [Installation](#installation)
 * [Input Data](#input-data)
 * [Command Line Usage](#command-line-usage)
@@ -28,17 +31,18 @@ OCRedu is a Python toolkit for building and measuring optical character recognit
 The notebook `OCRedu_demo.ipynb` accompanies the software article. It contains:
 
 1. the example from the article, which can be calculated by hand,
-2. the documents used in the measurements,
-3. verification of the quality measures,
-4. the effect of preprocessing steps,
-5. a comparison of engines on photos, a clean page and 30 book pages,
-6. correction with a language model and the errors it makes.
+2. the stages of the `edu` engine on a real page and a comparison of features, classifiers and augmentation,
+3. the documents used in the measurements,
+4. verification of the quality measures,
+5. a comparison of `edu` with Tesseract and EasyOCR on a clean page and 30 book pages,
+6. the effect of preprocessing steps on photos,
+7. correction with a language model and the errors it makes.
 
 [![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/AleksanderKr/OCRedu/HEAD?urlpath=%2Fdoc%2Ftree%2FOCRedu_demo.ipynb)
 
 *(Click the badge above to open the notebook in the browser and select Run, Run All Cells. Building the environment for the first time may take a few minutes.)*
 
-The example, the verification of the measures, one photo and one book page are calculated when the notebook is run. The other results were measured on the computer of the authors and are read from the folder `output/`. EasyOCR and Ollama are not needed to run the notebook.
+The example, training of the `edu` engine, the verification of the measures, one photo and one book page are calculated when the notebook is run. The other results were measured on the computer of the authors and are read from the folder `output/`. EasyOCR and Ollama are not needed to run the notebook.
 
 To run the notebook locally, complete the [installation](#installation) and execute one of these commands in the root folder of the repository:
 
@@ -59,7 +63,7 @@ To run the notebook locally, complete the [installation](#installation) and exec
 | `OCRedu_demo.ipynb` | the notebook for the article |
 | `ocredu/` | the package |
 | `examples/paper_example.py` | the example from the article, printed in the terminal |
-| `examples/train_edu.py` | training of the teaching engine |
+| `examples/train_edu.py` | training of the `edu` engine |
 | `benchmarks/benchmark.py` | all measurements reported in the article |
 | `benchmarks/demo.py` | tables and figures for the demo notebook |
 | `output/` | saved results of the measurements |
@@ -67,6 +71,41 @@ To run the notebook locally, complete the [installation](#installation) and exec
 | `data/` | images and reference texts |
 | `notebooks/` | [teaching materials](#teaching-materials) |
 | `binder/` | configuration of MyBinder |
+
+## The edu Engine
+
+| Stage | File in `ocredu/edu/` | What it does |
+|---|---|---|
+| 1. Segmentation | `segment.py` | finds lines, words and characters with ink profiles and connected regions |
+| 2. Features | `features.py` | describes a character with numbers: `pixels`, `projections`, `zoning` or `hog` |
+| 3. Training data | `data.py`, `augment.py` | draws characters with system fonts or cuts them out of images, and adds changed copies |
+| 4. Classification | `classifier.py` | trains a scikit-learn model (`tree`, `knn`, `logreg`, `forest`) and uses it as an engine |
+
+The threshold is selected with Otsu's method. Other methods can be used as a preprocessing step.
+
+After [installation](#installation), train a model on the fonts of your computer and compare it with Tesseract:
+
+```bash
+python examples/train_edu.py
+ocredu compare data/test.png --engines "tesseract,edu:model=models/edu.joblib" --ref data/test.txt
+```
+
+The same in Python, with other features and another classifier:
+
+```python
+from ocredu import Pipeline
+from ocredu.edu import CharClassifier, augment_dataset, font_dataset
+from ocredu.edu.classifier import EduEngine
+
+glyphs, labels = augment_dataset(*font_dataset())
+classifier = CharClassifier("knn", "zoning", use_size=True).fit(glyphs, labels)
+report = Pipeline([], EduEngine(model=classifier)).run("data/test.png", "data/test.txt")
+
+print(report.text())
+print(report.metrics["cer"])
+```
+
+A feature method can also be a function that takes a character image and returns a vector. The result depends on the available fonts. Load only model files that you trust, because loading a file can run code stored in it.
 
 ## Installation
 
@@ -114,7 +153,7 @@ If Tesseract is installed in an unusual folder, set the environment variable `OC
 |---|---|
 | `tesseract` | the Tesseract engine |
 | `easyocr` | the EasyOCR engine |
-| `edu` | the teaching module |
+| `edu` | the `edu` engine |
 | `llm` | text correction with a local model in [Ollama](https://ollama.com) |
 | `viz` | plots and tables in notebooks |
 | `notebook` | JupyterLab |
@@ -210,7 +249,7 @@ The command `ocredu info` lists all parameters with their default values. The or
 |---|---|---|
 | `tesseract` | engine | Tesseract, with the page layout mode set by `psm` |
 | `easyocr` | engine | EasyOCR, with automatic use of a CUDA graphics card |
-| `edu` | engine | the engine from the teaching module, needs a trained model (see [Teaching Materials](#teaching-materials)) |
+| `edu` | engine | the engine from the teaching module, needs a [trained model](#the-edu-engine) |
 | `ollama` | corrector | any model installed in Ollama (default: `llama3.1:8b`) |
 
 Before using the corrector, start Ollama and download a model:
@@ -284,6 +323,7 @@ python benchmarks/benchmark.py
 
 | Part | What is measured | Requires |
 |---|---|---|
+| `edu` | features, classifiers and augmentation in the `edu` engine | downloaded scans |
 | `steps` | Tesseract after every preprocessing step on four photos | Tesseract |
 | `engines` | engines on the photos and on a clean page | Tesseract, EasyOCR |
 | `books` | engines on 30 scanned book pages | Tesseract, EasyOCR, downloaded scans |
@@ -297,7 +337,7 @@ python benchmarks/benchmark.py --parts steps books
 
 A part that cannot be run is skipped, and its saved results are not changed. The `edu` model is trained when the file `models/edu.joblib` does not exist.
 
-The scans for the part `books` are not stored in the repository. Download `ground_truth.tar.lzma` and `old_books_01_col.tar.lzma` from the [Noisy OCR Dataset](https://zenodo.org/record/5068735) to `data/old_books/` and unpack each file to a folder with the same name:
+The scans for the parts `edu` and `books` are not stored in the repository. Download `ground_truth.tar.lzma` and `old_books_01_col.tar.lzma` from the [Noisy OCR Dataset](https://zenodo.org/record/5068735) to `data/old_books/` and unpack each file to a folder with the same name:
 
 ```python
 import tarfile
@@ -323,7 +363,7 @@ for name in ("ground_truth", "old_books_01_col"):
   ```
 
 * The file `run.json` stores the parameters and the versions of the main libraries.
-* Random operations in the teaching module use a fixed seed that can be changed.
+* Random operations in the `edu` engine use a fixed seed that can be changed.
 * The corrector uses temperature 0 and a fixed seed by default. The prompt and the full answer of the model are saved in `run.json`.
 * Results can differ slightly between versions of Tesseract. Results of the `edu` engine depend on the fonts installed on the computer.
 
@@ -347,25 +387,6 @@ python -m jupyterlab notebooks/build_your_own_ocr.ipynb
 python -m jupyterlab notebooks/build_your_own_ocr_solutions.ipynb
 ```
 
-### Teaching Module
-
-The module `ocredu.edu` contains an OCR engine written for teaching:
-
-1. `segment.py` finds lines, words and characters,
-2. `features.py` describes characters with numbers,
-3. `data.py` prepares training characters from fonts and from images,
-4. `augment.py` adds changed copies of characters,
-5. `classifier.py` trains a scikit-learn model and uses it as an engine.
-
-Train a model on the fonts of your computer and compare it with Tesseract:
-
-```bash
-python examples/train_edu.py
-ocredu compare data/test.png --engines "tesseract,edu:model=models/edu.joblib" --ref data/test.txt
-```
-
-The result depends on the available fonts. Load only model files that you trust, because loading a file can run code stored in it.
-
 ## Limitations
 
 * The `edu` engine reads only printed text in one column. It is meant for learning, not for practical use.
@@ -376,7 +397,7 @@ The result depends on the available fonts. Load only model files that you trust,
 
 * `data/test.png` contains a fragment of *Pan Tadeusz* by Adam Mickiewicz, a work in the public domain. Source of the edition: SOURCE_URL_PLACEHOLDER.
 * `data/rye_bread.pdf`, its text and four photos were prepared by the authors. The Polish recipe `data/chleb_zytni.pdf` was prepared in the same way.
-* `data/old_book_a006.png` and its text come from the [Noisy OCR Dataset](https://zenodo.org/record/5068735) (CC BY 4.0), which is based on the [Old Books Dataset](https://github.com/PedroBarcha/old-books-dataset) by Pedro Barcha. The image was converted from TIFF to PNG. The same dataset is the source of the 30 pages used in the benchmark.
+* `data/old_book_a006.png` and its text come from the [Noisy OCR Dataset](https://zenodo.org/record/5068735) (CC BY 4.0), which is based on the [Old Books Dataset](https://github.com/PedroBarcha/old-books-dataset) by Pedro Barcha. The image was converted from TIFF to PNG. The same dataset is the source of all book pages used in the benchmark.
 
 ## License
 

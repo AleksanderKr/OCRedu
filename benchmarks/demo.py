@@ -41,11 +41,11 @@ def banner(text, state="good"):
     return HTML(f'<div style="{style}"><b>{html.escape(text)}</b></div>')
 
 
-def table(frame, digits=4):
+def table(frame, digits=3):
     """Show a data frame as a table with large text and without row numbers."""
     formats = {name: f"{{:.{digits}f}}" for name in frame.select_dtypes("float")}
     if "Time (s)" in formats:
-        formats["Time (s)"] = "{:.2f}"
+        formats["Time (s)"] = "{:.1f}"
     style = [{"selector": "th, td", "props": "font-size:15px;padding:6px 14px;text-align:left"}]
     display(frame.style.format(formats).hide(axis="index").set_table_styles(style))
 
@@ -225,6 +225,68 @@ def verify_measures():
         display(banner("ERROR: the values differ", "bad"))
 
 
+def edu_stages():
+    """Show the lines, words and characters found on the clean page and the normalized characters of its first line."""
+    from ocredu.edu.features import glyphs_from_segments
+    from ocredu.edu.segment import draw_segments, segment
+    from ocredu.images import read_image
+
+    image = read_image(ROOT / "data" / "test.png")
+    lines = segment(image)
+    figure, axes = plt.subplots(2, 1, figsize=(13, 6), height_ratios=[4, 1])
+    axes[0].imshow(cv2.cvtColor(draw_segments(image, lines), cv2.COLOR_BGR2RGB))
+    axes[0].set_title("Segmentation: lines (blue), words (green), characters (red)", loc="left")
+    glyphs = [np.pad(glyph.image, 2, constant_values=128) for glyph in glyphs_from_segments(image, lines[:1])[:20]]
+    axes[1].imshow(np.hstack(glyphs), cmap="gray")
+    axes[1].set_title("Normalized characters, 28 by 28 pixels", loc="left")
+    for ax in axes:
+        ax.set_xticks([])
+        ax.set_yticks([])
+    plt.tight_layout()
+    plt.show()
+
+
+def live_edu():
+    """Train the teaching engine on the fonts of this computer and read the clean page."""
+    from ocredu import Pipeline
+    from ocredu.edu.augment import augment_dataset
+    from ocredu.edu.classifier import CharClassifier, EduEngine
+    from ocredu.edu.data import find_fonts, font_dataset
+    from ocredu.metrics import load_reference
+
+    fonts = find_fonts()
+    glyphs, labels = augment_dataset(*font_dataset(fonts=fonts))
+    classifier = CharClassifier("forest", "hog", use_size=True).fit(glyphs, labels)
+    reference = load_reference(ROOT / "data" / "test.txt")
+    report = Pipeline([], EduEngine(model=classifier)).run(ROOT / "data" / "test.png", reference)
+    earlier = load("engines")
+    earlier = earlier[(earlier["image"] == "test") & (earlier["engine"] == "edu")].iloc[0]
+    compare_live(
+        [(NAMES[key], report.metrics[key], earlier[key]) for key in ("cer", "wer", "word_recall")],
+        ["Measure", "Now", "Saved"],
+    )
+    printed = [line for line in reference.full_text().splitlines() if line.strip()]
+    read = [line for line in report.text().splitlines() if line.strip()]
+    if len(printed) == len(read):
+        table(pd.DataFrame({"Printed on the page": printed, "Read by edu": read}))
+    print(f"Trained on {len(labels)} characters from {len(fonts)} fonts: {', '.join(font.stem for font in fonts)}")
+
+
+def edu_figure():
+    """Show the median CER on book pages for every classifier and feature method, without and with augmentation."""
+    frame = load("edu")
+    books = frame[frame["image"] != "test"]
+    order = dict(index=list(dict.fromkeys(books["model"])), columns=list(dict.fromkeys(books["features"])))
+    names = {"tree": "decision tree", "knn": "nearest neighbors", "logreg": "logistic regression", "forest": "random forest"}
+    _, axes = plt.subplots(1, 2, figsize=(15, 4.4))
+    for ax, augmentation, title in zip(axes, ("no", "yes"), ("Without augmentation", "With augmentation")):
+        medians = books[books["augmentation"] == augmentation].groupby(["model", "features"])["cer"].median().unstack()
+        heatmap(ax, medians.reindex(**order).rename(index=names), title, low_is_good=True)
+    plt.suptitle(f"Median CER on {books['image'].nunique()} book pages (0 is best, darker is better)", fontweight="bold")
+    plt.tight_layout()
+    plt.show()
+
+
 def heatmap(ax, frame, title, low_is_good=False):
     """Draw a table with values and with darker cells for better results."""
     values = frame.to_numpy(dtype=float)
@@ -284,9 +346,11 @@ def books_table():
     frame = load("books")
     pages, words = frame["image"].nunique(), frame.drop_duplicates("image")["words"].sum()
     display(banner(f"{pages} pages, {words:,} words, {len(frame)} recognition runs"))
-    medians = frame.groupby(["engine", "steps"], sort=False)[["cer", "wer", "word_recall", "ocr_s"]].median()
-    medians = medians.reset_index().replace({"engine": ENGINE_NAMES})
-    table(medians.rename(columns=NAMES))
+    groups = frame.groupby(["engine", "steps"], sort=False)
+    quartiles = groups["cer"].quantile([0.25, 0.5, 0.75]).unstack()
+    quartiles.columns = ["CER, lower quartile", "CER, median", "CER, upper quartile"]
+    medians = quartiles.join(groups[["word_recall", "ocr_s"]].median()).reset_index().replace({"engine": ENGINE_NAMES})
+    table(medians.rename(columns={**NAMES, "word_recall": "Word recall, median", "ocr_s": "Time (s)"}))
 
 
 def books_figure():

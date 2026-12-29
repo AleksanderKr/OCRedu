@@ -1,5 +1,5 @@
 image,stage,cer,wer,word_recall,number_recall,number_precision,text
-angle,before,0.38894907908992415,0.4585635359116022,0.9723756906077348,0.9782608695652174,0.9782608695652174,"SOURDOUGH RYE BREAD
+angle,before,0.3889,0.4586,0.9724,0.9783,0.9783,"SOURDOUGH RYE BREAD
 Version of 14.03.2026, makes 2 loaveg (about 1.25 kg)
 
 INGREDIENTS
@@ -35,7 +35,7 @@ The starter is ready when
 it doubles in volume
 within 4-6 h_ Do not add
 yeast: the bread will sink:"
-angle,after,0.37919826652221017,0.40331491712707185,0.9779005524861878,0.9130434782608695,0.9130434782608695,"SOURDOUGH RYE BREAD
+angle,after,0.3792,0.4033,0.9779,0.913,0.913,"SOURDOUGH RYE BREAD
 Version of 14.03.2023, makes 2 loaves (about 1.25 kg)
 
 INGREDIENTS
@@ -71,7 +71,7 @@ The starter is ready when
 it doubles in volume
 within 4-6 h. Do not add
 yeast: the bread will sink."
-rotated,before,0.5568797399783315,0.6850828729281768,0.9558011049723757,0.9565217391304348,0.8979591836734694,"Version SOURDOUGH of 14, RYE
+rotated,before,0.5569,0.6851,0.9558,0.9565,0.898,"Version SOURDOUGH of 14, RYE
 03, 2026, BREAD
 makes 2
 450 INGREDIENTS loaves (about
@@ -123,7 +123,7 @@ within 4-6
 yeast: h. Do not
 the bread add
 will sink:"
-rotated,after,0.5482123510292525,0.6574585635359116,0.9337016574585635,0.8695652173913043,0.8888888888888888,"Version SOURDOUGH of 14, RYE
+rotated,after,0.5482,0.6575,0.9337,0.8696,0.8889,"Version SOURDOUGH of 14, RYE
 03, 2026 BREAD
 makes 2
 450 INGREDIENTS loaves (about

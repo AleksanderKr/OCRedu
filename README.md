@@ -1,11 +1,12 @@
 # OCRedu: OCR Pipeline for Teaching and Experiments
 
-[![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/AleksanderKr/OCRedu/HEAD?urlpath=%2Fdoc%2Ftree%2Fnotebooks%2Fbuild_your_own_ocr.ipynb)
+[![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/AleksanderKr/OCRedu/HEAD?urlpath=%2Fdoc%2Ftree%2FOCRedu_demo.ipynb)
 
 OCRedu is a Python toolkit for building and measuring optical character recognition (OCR) pipelines. Image preprocessing, the OCR engine and text correction with a language model are separate parts that can be exchanged, and every part is evaluated with the same measures. A teaching module shows how a simple OCR engine is built from segmentation, features and a classifier.
 
 ## Table of Contents
-* [Interactive Notebook](#interactive-notebook)
+* [Demo Notebook](#demo-notebook)
+* [Repository Contents](#repository-contents)
 * [Installation](#installation)
 * [Input Data](#input-data)
 * [Command Line Usage](#command-line-usage)
@@ -13,27 +14,59 @@ OCRedu is a Python toolkit for building and measuring optical character recognit
 * [Engines and Correctors](#engines-and-correctors)
 * [Measures](#measures)
 * [Minimal Working Example (Python API)](#minimal-working-example-python-api)
-* [Teaching Module](#teaching-module)
 * [Outputs](#outputs)
-* [Reproducibility](#reproducibility)
+* [Benchmark](#benchmark)
+* [Tests and Reproducibility](#tests-and-reproducibility)
+* [Teaching Materials](#teaching-materials)
 * [Limitations](#limitations)
+* [Data Sources](#data-sources)
 * [License](#license)
+* [Citation](#citation)
 
-## Interactive Notebook
+## Demo Notebook
 
-The notebook `notebooks/build_your_own_ocr.ipynb` guides students through all stages of OCR. Every method starts with an example that can be solved on paper and is then applied to a real image. Teachers can request a version with solutions from the authors.
+The notebook `OCRedu_demo.ipynb` accompanies the software article. It contains:
 
-[![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/AleksanderKr/OCRedu/HEAD?urlpath=%2Fdoc%2Ftree%2Fnotebooks%2Fbuild_your_own_ocr.ipynb)
+1. the example from the article, which can be calculated by hand,
+2. the documents used in the measurements,
+3. verification of the quality measures,
+4. the effect of preprocessing steps,
+5. a comparison of engines on photos, a clean page and 30 book pages,
+6. correction with a language model and the errors it makes.
 
-*(Click the badge above to open the notebook in the browser. Building the environment for the first time may take a few minutes.)*
+[![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/AleksanderKr/OCRedu/HEAD?urlpath=%2Fdoc%2Ftree%2FOCRedu_demo.ipynb)
 
-> Performance note: Binder provides limited memory and processor time. EasyOCR and language models should be run on a local computer.
+*(Click the badge above to open the notebook in the browser and select Run, Run All Cells. Building the environment for the first time may take a few minutes.)*
 
-To open the notebook locally, complete the installation below and run:
+The example, the verification of the measures, one photo and one book page are calculated when the notebook is run. The other results were measured on the computer of the authors and are read from the folder `output/`. EasyOCR and Ollama are not needed to run the notebook.
 
-```bash
-jupyter lab notebooks/build_your_own_ocr.ipynb
-```
+To run the notebook locally, complete the [installation](#installation) and execute one of these commands in the root folder of the repository:
+
+* Open it in the browser:
+  ```bash
+  python -m jupyterlab OCRedu_demo.ipynb
+  ```
+
+* Run all cells in the terminal and save the result in `results/`:
+  ```bash
+  python -m nbconvert --to notebook --execute --output-dir results OCRedu_demo.ipynb
+  ```
+
+## Repository Contents
+
+| Path | Contents |
+|---|---|
+| `OCRedu_demo.ipynb` | the notebook for the article |
+| `ocredu/` | the package |
+| `examples/paper_example.py` | the example from the article, printed in the terminal |
+| `examples/train_edu.py` | training of the teaching engine |
+| `benchmarks/benchmark.py` | all measurements reported in the article |
+| `benchmarks/demo.py` | tables and figures for the demo notebook |
+| `output/` | saved results of the measurements |
+| `tests/` | automatic tests |
+| `data/` | images and reference texts |
+| `notebooks/` | [teaching materials](#teaching-materials) |
+| `binder/` | configuration of MyBinder |
 
 ## Installation
 
@@ -48,19 +81,27 @@ jupyter lab notebooks/build_your_own_ocr.ipynb
    python --version
    ```
 
-3. Install the package with the parts used in the notebook:
+3. Optionally, create and activate a virtual environment:
+   ```bash
+   python -m venv .venv
+   ```
+   * Windows: `.venv\Scripts\activate`
+   * Linux and macOS: `source .venv/bin/activate`
+
+4. Install the package with the parts used in the notebooks and tests:
    ```bash
    pip install -e ".[tesseract,viz,edu,notebook]"
+   pip install pytest jiwer
    ```
 
-4. Install the Tesseract program with Polish language data:
+5. Install the Tesseract program with English and Polish language data. English is included by default:
    * Windows: use the installer from [UB Mannheim](https://github.com/UB-Mannheim/tesseract/wiki) and select Polish in the list of additional languages.
    * Ubuntu and Debian:
      ```bash
      sudo apt install tesseract-ocr tesseract-ocr-pol
      ```
 
-5. Check which parts are available:
+6. Check which parts are available:
    ```bash
    ocredu info
    ```
@@ -159,9 +200,9 @@ Steps, engines and correctors are written as a name followed by parameters: `nam
 | `invert` | `auto` | change light text on a dark background to dark text on a light one |
 | `binarize` | `method` (`otsu`, `fixed`, `adaptive`, `sauvola`) and its parameters | separate text from background |
 | `deskew` | `max_angle` | rotate the page so that text lines are horizontal |
-| `perspective` | `min_area` | flatten a page photographed at an angle |
+| `perspective` | `min_area`, `min_solidity` | find a page photographed at an angle and flatten it, or leave the image unchanged when no page is found |
 
-The command `ocredu info` lists all parameters with their default values. The order of steps matters: on images with a shadow, use `binarize` with a local method (`adaptive` or `sauvola`) before `deskew`.
+The command `ocredu info` lists all parameters with their default values. The order of steps matters. Use `perspective` before `grayscale`, because color helps to find the page. On images with a shadow, use `binarize` with a local method (`adaptive` or `sauvola`) before `deskew`. Steps that improve difficult photos can give worse results on clean scans, so their effect should be measured with `--each-step`.
 
 ## Engines and Correctors
 
@@ -169,7 +210,7 @@ The command `ocredu info` lists all parameters with their default values. The or
 |---|---|---|
 | `tesseract` | engine | Tesseract, with the page layout mode set by `psm` |
 | `easyocr` | engine | EasyOCR, with automatic use of a CUDA graphics card |
-| `edu` | engine | the engine from the teaching module, needs a trained model |
+| `edu` | engine | the engine from the teaching module, needs a trained model (see [Teaching Materials](#teaching-materials)) |
 | `ollama` | corrector | any model installed in Ollama (default: `llama3.1:8b`) |
 
 Before using the corrector, start Ollama and download a model:
@@ -203,11 +244,9 @@ import cv2
 
 from ocredu import Pipeline
 
-
 def brighten(image):
     """A custom step is a function that takes and returns an image."""
     return cv2.convertScaleAbs(image, alpha=1.1)
-
 
 pipeline = Pipeline(
     steps=["grayscale", brighten, "binarize:method=sauvola"],
@@ -223,7 +262,92 @@ for row in report.rows():
 
 New engines and correctors are added as subclasses of `Engine` and `Corrector`.
 
-## Teaching Module
+## Outputs
+
+The option `--out` of the `run` command creates the following files:
+* `run.json`: parameters, versions, times and measures.
+* `text.txt`: recognized text.
+* `words.json`: words with position and confidence.
+* `corrected.txt`: text after correction (only with `--llm`).
+* `overlay.png`: the image with word boxes, green for high and red for low confidence.
+* `steps/`: the image after every step.
+
+The `compare` command creates one folder for every engine, without images of the steps.
+
+## Benchmark
+
+The script `benchmarks/benchmark.py` repeats all measurements and saves them as CSV files in `output/`:
+
+```bash
+python benchmarks/benchmark.py
+```
+
+| Part | What is measured | Requires |
+|---|---|---|
+| `steps` | Tesseract after every preprocessing step on four photos | Tesseract |
+| `engines` | engines on the photos and on a clean page | Tesseract, EasyOCR |
+| `books` | engines on 30 scanned book pages | Tesseract, EasyOCR, downloaded scans |
+| `llm` | changes made by a language model | EasyOCR, Ollama with `llama3.1:8b` |
+
+Install all parts with `pip install -e ".[all]"`. Selected parts can be run with `--parts`, for example:
+
+```bash
+python benchmarks/benchmark.py --parts steps books
+```
+
+A part that cannot be run is skipped, and its saved results are not changed. The `edu` model is trained when the file `models/edu.joblib` does not exist.
+
+The scans for the part `books` are not stored in the repository. Download `ground_truth.tar.lzma` and `old_books_01_col.tar.lzma` from the [Noisy OCR Dataset](https://zenodo.org/record/5068735) to `data/old_books/` and unpack each file to a folder with the same name:
+
+```python
+import tarfile
+from pathlib import Path
+
+folder = Path("data/old_books")
+for name in ("ground_truth", "old_books_01_col"):
+    with tarfile.open(folder / f"{name}.tar.lzma") as archive:
+        archive.extractall(folder / name, filter="data")
+```
+
+## Tests and Reproducibility
+
+* Run the automatic tests:
+  ```bash
+  python -m pytest tests -v
+  ```
+  CER and WER are compared with values calculated by hand, with a textbook algorithm and with the library jiwer.
+
+* Print all intermediate values of the example from the article and compare them with the hand calculation:
+  ```bash
+  python examples/paper_example.py
+  ```
+
+* The file `run.json` stores the parameters and the versions of the main libraries.
+* Random operations in the teaching module use a fixed seed that can be changed.
+* The corrector uses temperature 0 and a fixed seed by default. The prompt and the full answer of the model are saved in `run.json`.
+* Results can differ slightly between versions of Tesseract. Results of the `edu` engine depend on the fonts installed on the computer.
+
+## Teaching Materials
+
+This part of the repository is intended for classes and is not needed to repeat the results of the article.
+
+### Notebooks
+
+| Notebook | For whom | Binder |
+|---|---|---|
+| `notebooks/build_your_own_ocr.ipynb` | students | [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/AleksanderKr/OCRedu/HEAD?urlpath=%2Fdoc%2Ftree%2Fnotebooks%2Fbuild_your_own_ocr.ipynb) |
+| `notebooks/build_your_own_ocr_solutions.ipynb` | teachers, with solutions of the exercises | [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/AleksanderKr/OCRedu/HEAD?urlpath=%2Fdoc%2Ftree%2Fnotebooks%2Fbuild_your_own_ocr_solutions.ipynb) |
+
+The notebook guides students through all stages of OCR and takes about two hours. Every method starts with an example that can be solved on paper and is then applied to a real image. The solutions are public, so the exercises are meant for learning and not for grading.
+
+To open the notebooks locally:
+
+```bash
+python -m jupyterlab notebooks/build_your_own_ocr.ipynb
+python -m jupyterlab notebooks/build_your_own_ocr_solutions.ipynb
+```
+
+### Teaching Module
 
 The module `ocredu.edu` contains an OCR engine written for teaching:
 
@@ -242,25 +366,6 @@ ocredu compare data/test.png --engines "tesseract,edu:model=models/edu.joblib" -
 
 The result depends on the available fonts. Load only model files that you trust, because loading a file can run code stored in it.
 
-## Outputs
-
-The option `--out` of the `run` command creates the following files:
-* `run.json`: parameters, versions, times and measures.
-* `text.txt`: recognized text.
-* `words.json`: words with position and confidence.
-* `corrected.txt`: text after correction (only with `--llm`).
-* `overlay.png`: the image with word boxes, green for high and red for low confidence.
-* `steps/`: the image after every step.
-
-The `compare` command creates one folder for every engine, without images of the steps.
-
-## Reproducibility
-
-* The file `run.json` stores the parameters and the versions of the main libraries.
-* Random operations in the teaching module use a fixed seed that can be changed.
-* The corrector uses temperature 0 and a fixed seed by default. The prompt and the full answer of the model are saved in `run.json`.
-* To repeat the results shown in the notebook, run all cells of `notebooks/build_your_own_ocr.ipynb`. Exercises do not have to be solved. Results of the teaching engine differ between computers with different fonts.
-
 ## Limitations
 
 * The `edu` engine reads only printed text in one column. It is meant for learning, not for practical use.
@@ -269,7 +374,9 @@ The `compare` command creates one folder for every engine, without images of the
 
 ## Data Sources
 
-The file `data/test.png` contains a fragment of *Pan Tadeusz* by Adam Mickiewicz, a work in the public domain. Source of the edition: SOURCE_URL_PLACEHOLDER.
+* `data/test.png` contains a fragment of *Pan Tadeusz* by Adam Mickiewicz, a work in the public domain. Source of the edition: SOURCE_URL_PLACEHOLDER.
+* `data/rye_bread.pdf`, its text and four photos were prepared by the authors. The Polish recipe `data/chleb_zytni.pdf` was prepared in the same way.
+* `data/old_book_a006.png` and its text come from the [Noisy OCR Dataset](https://zenodo.org/record/5068735) (CC BY 4.0), which is based on the [Old Books Dataset](https://github.com/PedroBarcha/old-books-dataset) by Pedro Barcha. The image was converted from TIFF to PNG. The same dataset is the source of the 30 pages used in the benchmark.
 
 ## License
 

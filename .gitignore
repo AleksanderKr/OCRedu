@@ -1,9 +1,11 @@
 .venv/
+.idea/
 __pycache__/
+.pytest_cache/
 .ipynb_checkpoints/
 *.egg-info/
 build/
 dist/
 models/
 results/
-.idea/
+data/old_books/

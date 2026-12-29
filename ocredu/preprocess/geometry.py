@@ -34,10 +34,11 @@ class Perspective(Step):
 
     name = "perspective"
     min_area: float = 0.2
+    min_solidity: float = 0.95
 
     def run(self, image: np.ndarray) -> StepOutput:
         """Flatten the page, or return the image unchanged when no page is found."""
-        corners = find_page(image, self.min_area)
+        corners = find_page(image, self.min_area, self.min_solidity)
         if corners is None:
             return StepOutput(image, {"found_page": False})
         info = {"found_page": True, "corners": corners.round().astype(int).tolist()}
@@ -82,20 +83,43 @@ def rotate(image: np.ndarray, angle: float) -> np.ndarray:
     return cv2.warpAffine(image, matrix, (new_w, new_h), flags=cv2.INTER_CUBIC, borderValue=(255, 255, 255))
 
 
-def find_page(image: np.ndarray, min_area: float) -> np.ndarray | None:
-    """Return the four corners of the largest quadrilateral, or None."""
-    gray = to_gray(image)
-    small = shrink(gray)
-    edges = cv2.Canny(cv2.GaussianBlur(small, (5, 5), 0), 50, 150)
-    edges = cv2.dilate(edges, np.ones((5, 5), np.uint8))
-    contours, _ = cv2.findContours(edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    for contour in sorted(contours, key=cv2.contourArea, reverse=True):
-        if cv2.contourArea(contour) < min_area * small.size:
-            return None
+def page_masks(image: np.ndarray) -> list[np.ndarray]:
+    """Return masks of areas with little colour and of bright areas, both split with Otsu's method."""
+    masks = []
+    if image.ndim == 3:
+        colour = cv2.GaussianBlur(image.max(axis=2) - image.min(axis=2), (5, 5), 0)
+        masks.append(cv2.threshold(colour, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1])
+    gray = cv2.GaussianBlur(to_gray(image), (5, 5), 0)
+    masks.append(cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1])
+    return masks
+
+
+def largest_shape(mask: np.ndarray) -> np.ndarray | None:
+    """Fill holes, remove thin parts and return the outline of the largest area, or None."""
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    filled = cv2.drawContours(np.zeros_like(mask), contours, -1, 255, cv2.FILLED)
+    filled = cv2.morphologyEx(filled, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    contours, _ = cv2.findContours(filled, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    return max(contours, key=cv2.contourArea, default=None)
+
+
+def find_page(image: np.ndarray, min_area: float, min_solidity: float) -> np.ndarray | None:
+    """Return the four corners of the page, or None when no mask has a clear quadrilateral."""
+    small = shrink(image)
+    size = small.shape[0] * small.shape[1]
+    for mask in page_masks(small):
+        contour = largest_shape(mask)
+        if contour is None:
+            continue
         hull = cv2.convexHull(contour)
+        area = cv2.contourArea(hull)
+        if not min_area * size <= area <= 0.98 * size:
+            continue
+        if cv2.contourArea(contour) < min_solidity * area:
+            continue
         polygon = cv2.approxPolyDP(hull, 0.02 * cv2.arcLength(hull, True), True)
         if len(polygon) == 4:
-            return order_corners(polygon) * (gray.shape[1] / small.shape[1])
+            return order_corners(polygon) * (image.shape[1] / small.shape[1])
     return None
 
 

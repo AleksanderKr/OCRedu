@@ -1,6 +1,6 @@
 # OCRedu: OCR Pipeline for Teaching and Experiments
 
-[![Binder](https://mybinder.org/badge_logo.svg)](BINDER_URL_PLACEHOLDER)
+[![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/AleksanderKr/OCRedu/HEAD?urlpath=%2Fdoc%2Ftree%2Fnotebooks%2Fbuild_your_own_ocr.ipynb)
 
 OCRedu is a Python toolkit for building and measuring optical character recognition (OCR) pipelines. Image preprocessing, the OCR engine and text correction with a language model are separate parts that can be exchanged, and every part is evaluated with the same measures. A teaching module shows how a simple OCR engine is built from segmentation, features and a classifier.
 
@@ -21,9 +21,9 @@ OCRedu is a Python toolkit for building and measuring optical character recognit
 
 ## Interactive Notebook
 
-The notebook `notebooks/build_your_own_ocr.ipynb` guides students through all stages of OCR. Every method starts with an example that can be solved on paper and is then applied to a real image. A version with solutions is in `notebooks/build_your_own_ocr_solutions.ipynb`.
+The notebook `notebooks/build_your_own_ocr.ipynb` guides students through all stages of OCR. Every method starts with an example that can be solved on paper and is then applied to a real image. Teachers can request a version with solutions from the authors.
 
-[![Launch Binder](https://mybinder.org/badge_logo.svg)](BINDER_URL_PLACEHOLDER)
+[![Launch Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/AleksanderKr/OCRedu/HEAD?urlpath=%2Fdoc%2Ftree%2Fnotebooks%2Fbuild_your_own_ocr.ipynb)
 
 *(Click the badge above to open the notebook in the browser. Building the environment for the first time may take a few minutes.)*
 
@@ -39,7 +39,7 @@ jupyter lab notebooks/build_your_own_ocr.ipynb
 
 1. Clone the repository:
    ```bash
-   git clone REPOSITORY_URL_PLACEHOLDER
+   git clone https://github.com/AleksanderKr/OCRedu.git
    cd OCRedu
    ```
 
@@ -259,7 +259,7 @@ The `compare` command creates one folder for every engine, without images of the
 * The file `run.json` stores the parameters and the versions of the main libraries.
 * Random operations in the teaching module use a fixed seed that can be changed.
 * The corrector uses temperature 0 and a fixed seed by default. The prompt and the full answer of the model are saved in `run.json`.
-* To repeat the results shown in class, run all cells of `notebooks/build_your_own_ocr_solutions.ipynb`. Results of the teaching engine differ between computers with different fonts.
+* To repeat the results shown in the notebook, run all cells of `notebooks/build_your_own_ocr.ipynb`. Exercises do not have to be solved. Results of the teaching engine differ between computers with different fonts.
 
 ## Limitations
 

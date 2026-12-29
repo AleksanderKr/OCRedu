@@ -1,1 +1,3 @@
 .[tesseract,viz,edu]
+jiwer
+pytest

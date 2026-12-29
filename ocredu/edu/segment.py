@@ -102,7 +102,7 @@ def join(a: Box, b: Box) -> Box:
 def cut_wide(region: np.ndarray, box: Box, max_width: float) -> list[Box]:
     """Cut a box that is too wide for one letter where a column has the least ink."""
     x, y, w, h = box
-    first, last = int(w * 0.25), int(w * 0.75)
+    first, last = max(1, int(w * 0.25)), int(w * 0.75)
     if w <= max_width or first >= last:
         return [box]
     ink = np.count_nonzero(region[y:y + h, x:x + w], axis=0)

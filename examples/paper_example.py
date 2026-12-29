@@ -7,12 +7,11 @@ from ocredu import Pipeline
 from ocredu.edu.classifier import CharClassifier, EduEngine
 from ocredu.edu.features import make_glyph, zoning
 from ocredu.edu.segment import segment
-from ocredu.metrics import compare_numbers
 from ocredu.preprocess import ink_mask
 from ocredu.types import Reference
 
 BRIGHTNESS = {"#": 80, "+": 130, ".": 200}
-IMAGE = [
+ROWS = [
     ".........",
     "..#.+++#.",
     ".##....#.",
@@ -22,13 +21,36 @@ IMAGE = [
     ".##...#..",
     ".........",
 ]
+IMAGE = np.array([[BRIGHTNESS[char] for char in row] for row in ROWS], dtype=np.uint8)
 TEMPLATES = {
     "1": [".#", "##", ".#", ".#", ".#", ".#"],
     "4": ["#..#", "#..#", "####", "...#", "...#", "...#"],
     "7": ["####", "...#", "...#", "..#.", "..#.", "..#."],
 }
+STEPS = {"fixed": "binarize:method=fixed:threshold=127", "Otsu": "binarize:method=otsu"}
 SIZE = 10
 GAP_RATIO = 0.7
+
+BY_HAND = {
+    "fixed": {
+        "threshold": 127,
+        "ink in columns": [0, 2, 6, 0, 0, 0, 3, 3, 0],
+        "quarters": [[1, 3, 1, 3], [0, 3, 3, 0]],
+        "distances": [{"1": 1, "4": 11, "7": 3}, {"1": 19, "4": 35, "7": 23}],
+        "text": "11",
+        "cer": 0.5,
+        "number_recall": 0.0,
+    },
+    "Otsu": {
+        "threshold": 130,
+        "ink in columns": [0, 2, 6, 0, 1, 1, 4, 3, 0],
+        "quarters": [[1, 3, 1, 3], [2, 4, 0, 3]],
+        "distances": [{"1": 1, "4": 11, "7": 3}, {"1": 2, "4": 4, "7": 0}],
+        "text": "17",
+        "cer": 0.0,
+        "number_recall": 1.0,
+    },
+}
 
 
 def quarters(image):
@@ -38,7 +60,7 @@ def quarters(image):
 
 def ink_counts(glyph):
     """Return the number of ink pixels in each quarter."""
-    return np.rint(quarters(glyph.image) * (SIZE // 2) ** 2).astype(int)
+    return np.rint(quarters(glyph.image) * (SIZE // 2) ** 2).astype(int).tolist()
 
 
 def template_glyph(rows):
@@ -48,43 +70,60 @@ def template_glyph(rows):
     return make_glyph(mask, box, box, SIZE)
 
 
-def show(step, engine, image):
-    """Run one threshold method and print all intermediate results."""
-    report = Pipeline([step], engine).run(image, Reference({"1": "17"}))
-    binary = report.steps[-1]
-    mask = ink_mask(binary.image)
-    ink = (mask > 0).astype(int)
-    print(f"\n=== {step} ===")
-    print("threshold:", binary.info.get("threshold", binary.params["threshold"]))
-    print("\n".join("".join("#" if value else "." for value in row) for row in ink))
-    print("ink in rows:   ", ink.sum(axis=1).tolist())
-    print("ink in columns:", ink.sum(axis=0).tolist())
-    for line in segment(binary.image, GAP_RATIO):
-        for word in line.words:
-            for box in word.chars:
-                counts = ink_counts(make_glyph(mask, box, line.bbox, SIZE))
-                distances = {
-                    label: int(((counts - ink_counts(template_glyph(rows))) ** 2).sum())
-                    for label, rows in TEMPLATES.items()
-                }
-                print(f"character at column {box[0]}: quarters {counts.tolist()}, squared distances {distances}")
-    text = report.text()
-    print("text:", text)
-    print("CER:", report.metrics["cer"], " number recall:", report.metrics["number_recall"])
-    print("numbers compared with the reference:", compare_numbers("17", text))
+def squared_distance(a, b):
+    """Return the sum of squared differences between two lists of counts."""
+    return sum((x - y) ** 2 for x, y in zip(a, b))
+
+
+def group_variance(threshold):
+    """Divide the pixels at a threshold and return group sizes, means and the variance between groups."""
+    ink, paper = IMAGE[IMAGE <= threshold], IMAGE[IMAGE > threshold]
+    variance = len(ink) * len(paper) / IMAGE.size**2 * (ink.mean() - paper.mean()) ** 2
+    return len(ink), len(paper), float(ink.mean()), float(paper.mean()), float(variance)
+
+
+def calculate():
+    """Run the example with both thresholds and return all intermediate results and binary images."""
+    templates = {label: template_glyph(rows) for label, rows in TEMPLATES.items()}
+    classifier = CharClassifier(KNeighborsClassifier(n_neighbors=1), quarters, size=SIZE)
+    classifier.fit(list(templates.values()), list(templates))
+    engine = EduEngine(model=classifier, gap_ratio=GAP_RATIO)
+    results, images = {}, {}
+    for name, step in STEPS.items():
+        report = Pipeline([step], engine).run(IMAGE, Reference({"1": "17"}))
+        record = report.steps[-1]
+        mask = ink_mask(record.image)
+        counts = [
+            ink_counts(make_glyph(mask, box, line.bbox, SIZE))
+            for line in segment(record.image, GAP_RATIO)
+            for word in line.words
+            for box in word.chars
+        ]
+        results[name] = {
+            "threshold": int(record.info.get("threshold", record.params["threshold"])),
+            "ink in columns": (mask > 0).sum(axis=0).tolist(),
+            "quarters": counts,
+            "distances": [
+                {label: squared_distance(count, ink_counts(glyph)) for label, glyph in templates.items()}
+                for count in counts
+            ],
+            "text": report.text(),
+            "cer": report.metrics["cer"],
+            "number_recall": report.metrics["number_recall"],
+        }
+        images[name] = record.image
+    return results, images
 
 
 def main():
-    """Print the image, the templates and both variants of the example."""
-    image = np.array([[BRIGHTNESS[char] for char in row] for row in IMAGE], dtype=np.uint8)
-    print(image)
-    glyphs = [template_glyph(rows) for rows in TEMPLATES.values()]
-    for label, glyph in zip(TEMPLATES, glyphs):
-        print(f"template {label}: quarters {ink_counts(glyph).tolist()}")
-    classifier = CharClassifier(KNeighborsClassifier(n_neighbors=1), quarters, size=SIZE)
-    engine = EduEngine(model=classifier.fit(glyphs, list(TEMPLATES)), gap_ratio=GAP_RATIO)
-    for step in ["binarize:method=fixed:threshold=127", "binarize:method=otsu"]:
-        show(step, engine, image)
+    """Print all results and compare them with the values calculated by hand."""
+    print(IMAGE)
+    results, _ = calculate()
+    for name, values in results.items():
+        print(f"\n=== {name} threshold ===")
+        for key, value in values.items():
+            print(f"{key + ':':<16} {value}")
+    print("\nSUCCESS: all values equal the hand calculation" if results == BY_HAND else "\nERROR: values differ")
 
 
 if __name__ == "__main__":

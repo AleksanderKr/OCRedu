@@ -395,7 +395,7 @@ python -m jupyterlab notebooks/build_your_own_ocr_solutions.ipynb
 
 ## Data Sources
 
-* `data/test.png` contains a fragment of *Pan Tadeusz* by Adam Mickiewicz, a work in the public domain. Source of the edition: SOURCE_URL_PLACEHOLDER.
+* `data/test.png` contains a fragment of *Pan Tadeusz* by Adam Mickiewicz, a work in the public domain. Source of the edition: [Wolne Lektury](https://wolnelektury.pl/katalog/lektura/pan-tadeusz/).
 * `data/rye_bread.pdf`, its text and four photos were prepared by the authors. The Polish recipe `data/chleb_zytni.pdf` was prepared in the same way.
 * `data/old_book_a006.png` and its text come from the [Noisy OCR Dataset](https://zenodo.org/record/5068735) (CC BY 4.0), which is based on the [Old Books Dataset](https://github.com/PedroBarcha/old-books-dataset) by Pedro Barcha. The image was converted from TIFF to PNG. The same dataset is the source of all book pages used in the benchmark.
 

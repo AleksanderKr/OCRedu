@@ -1,4 +1,4 @@
-# OCRedu: An OCR Engine Built Step by Step
+# OCRedu: An OCR Engine
 
 [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/AleksanderKr/OCRedu/HEAD?urlpath=%2Fdoc%2Ftree%2FOCRedu_demo.ipynb)
 

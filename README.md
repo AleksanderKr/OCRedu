@@ -16,7 +16,7 @@ The engine runs in a pipeline with exchangeable preprocessing steps and is evalu
 * [Preprocessing Steps](#preprocessing-steps)
 * [Engines and Correctors](#engines-and-correctors)
 * [Measures](#measures)
-* [Minimal Working Example (Python API)](#minimal-working-example-python-api)
+* [Minimal Working Example](#minimal-working-example-python-api)
 * [Outputs](#outputs)
 * [Benchmark](#benchmark)
 * [Tests and Reproducibility](#tests-and-reproducibility)
@@ -274,7 +274,7 @@ A language model can also introduce errors that look like correct text. For this
 
 Lower values of `cer` and `wer` are better. For the other measures, except `confusions`, higher values are better.
 
-## Minimal Working Example (Python API)
+## Minimal Working Example
 
 Execute this script from the root folder of the repository:
 

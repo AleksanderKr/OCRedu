@@ -378,7 +378,7 @@ This part of the repository is intended for classes and is not needed to repeat 
 | `notebooks/build_your_own_ocr.ipynb` | students | [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/AleksanderKr/OCRedu/HEAD?urlpath=%2Fdoc%2Ftree%2Fnotebooks%2Fbuild_your_own_ocr.ipynb) |
 | `notebooks/build_your_own_ocr_solutions.ipynb` | teachers, with solutions of the exercises | [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/AleksanderKr/OCRedu/HEAD?urlpath=%2Fdoc%2Ftree%2Fnotebooks%2Fbuild_your_own_ocr_solutions.ipynb) |
 
-The notebook guides students through all stages of OCR and takes about two hours. Every method starts with an example that can be solved on paper and is then applied to a real image. The solutions are public, so the exercises are meant for learning and not for grading.
+The notebook guides students through all stages of OCR. Every method starts with an example that can be solved on paper and is then applied to a real image. The solutions are public.
 
 To open the notebooks locally:
 

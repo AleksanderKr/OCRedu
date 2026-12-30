@@ -9,7 +9,7 @@ from ocredu.pipeline import Pipeline, RunReport
 from ocredu.preprocess import STEPS, Step
 from ocredu.types import OcrResult, Reference, StepOutput, Word
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"
 
 __all__ = [
     "CORRECTORS",

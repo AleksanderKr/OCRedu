@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ocredu"
-version = "0.1.0"
+version = "1.0.0"
 description = "An OCR engine built step by step, with a measurable pipeline for teaching and experiments"
 readme = "README.md"
 requires-python = ">=3.10"

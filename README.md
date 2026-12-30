@@ -405,4 +405,4 @@ The package is distributed under the MIT license.
 
 ## Citation
 
-An article describing the software is in preparation: ARTICLE_DOI_PLACEHOLDER.
+An article describing the software is in preparation.
